@@ -28,9 +28,25 @@ export class USDZInstance {
     this.usdModule = usdModule;
     this.renderInterface = renderInterface;
     this.fileName = fileName;
-    const stage = this.driver.GetStage();
-    this.endTimecode = stage.GetEndTimeCode();
-    this.timeout = 1000 / stage.GetTimeCodesPerSecond();
+
+    try {
+      const stage = this.driver.GetStage();
+      this.endTimecode = stage.GetEndTimeCode();
+      const timeCodesPerSecond = stage.GetTimeCodesPerSecond();
+
+      // Validate time codes to prevent division by zero or invalid values
+      if (timeCodesPerSecond && timeCodesPerSecond > 0) {
+        this.timeout = 1000 / timeCodesPerSecond;
+      } else {
+        console.warn('Invalid time codes per second, using default animation timeout');
+        this.timeout = 40; // default fallback
+      }
+    } catch (e) {
+      console.warn('Failed to initialize animation parameters:', e);
+      // Use default values if animation setup fails
+      this.endTimecode = 1;
+      this.timeout = 40;
+    }
   }
 
   /**
@@ -45,9 +61,13 @@ export class USDZInstance {
    * A time that evolves must be given for the animation to update
    */
   update(seconds: number): void {
-    const time = (seconds * (1000 / this.timeout)) % this.endTimecode;
-    this.driver.SetTime(time);
-    this.driver.Draw();
+    try {
+      const time = (seconds * (1000 / this.timeout)) % this.endTimecode;
+      this.driver.SetTime(time);
+      this.driver.Draw();
+    } catch (e) {
+      console.error('Failed to update USDZ animation:', e);
+    }
   }
 
   /**
@@ -56,5 +76,12 @@ export class USDZInstance {
   clear(): void {
     this.targetGroup.clear();
     this.usdModule.FS.unlink(this.fileName);
+  }
+
+  /**
+   * Get information about primitives that were skipped during loading
+   */
+  getSkippedPrimsReport(): any {
+    return this.renderInterface.getSkippedPrimsReport();
   }
 }

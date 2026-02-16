@@ -4,10 +4,7 @@ export {};
 
 declare global {
   interface Window {
-    getUsdModule: (
-      module: any,
-      depPath: string | undefined,
-      maxSupportedMemoryGrowth: number | undefined,
-    ) => Promise<USDModule>;
+    // Emscripten 4.x API: single moduleArg config object with locateFile
+    getUsdModule: (moduleArg?: any) => Promise<USDModule>;
   }
 }
